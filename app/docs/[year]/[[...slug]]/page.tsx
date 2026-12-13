@@ -1,4 +1,8 @@
 import { siteHref } from '@/lib/base-path';
+import { ArrowLeft } from 'lucide-react';
+import Link from '@/components/navigation-link';
+import { getYearMajorMap } from '@/lib/docs-home';
+import { isYear } from '@/lib/utils';
 import { source } from '@/lib/source/docs';
 import {
   DocsBody,
@@ -44,6 +48,23 @@ export default async function Page(props: {
 
   const course = traceStep('docs.course', () => getDocsCourse(segments));
   const courseCode = course ? segments.at(-1) : undefined;
+  const [year, major, term] = segments;
+  const curriculum = isYear(year);
+  const majorName =
+    curriculum && major
+      ? (getYearMajorMap()[year]?.find((entry) => entry.id === major)?.name ??
+        major)
+      : undefined;
+  const majorPage = curriculum && segments.length === 2;
+  const title =
+    curriculum && !major
+      ? `${year} 级培养方案`
+      : majorPage
+        ? majorName
+        : page.data.title;
+  const code = majorPage && majorName !== major ? major : courseCode;
+  const parent = !major ? '/' : `/docs/${segments.slice(0, -1).join('/')}`;
+  const parentLabel = !major ? '首页' : !term ? `${year} 级` : '上级目录';
   const navigation = traceStep('docs.navigation', () =>
     getCourseNavigation(segments)
   );
@@ -67,12 +88,43 @@ export default async function Page(props: {
     : null;
 
   return (
-    <DocsPage toc={pageBody.toc} full={page.data.full}>
+    <DocsPage
+      toc={pageBody.toc}
+      full={page.data.full}
+      breadcrumb={
+        curriculum
+          ? {
+              component: (
+                <nav
+                  aria-label="上级导航"
+                  className="text-fd-muted-foreground flex items-baseline justify-between gap-3 text-sm"
+                >
+                  <Link
+                    href={parent}
+                    prefetch={false}
+                    className="hover:text-fd-foreground inline-flex min-h-10 shrink-0 items-center gap-1 hover:underline"
+                  >
+                    <ArrowLeft aria-hidden className="size-4" />
+                    {parentLabel}
+                  </Link>
+                  {term && (
+                    <span className="min-w-0 text-right wrap-anywhere">
+                      {year} 级 · {majorName}
+                    </span>
+                  )}
+                </nav>
+              ),
+            }
+          : undefined
+      }
+    >
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-        <DocsTitle className="max-w-full min-w-0">{page.data.title}</DocsTitle>
-        {courseCode && (
+        <DocsTitle className="max-w-full min-w-0 wrap-anywhere">
+          {title}
+        </DocsTitle>
+        {code && (
           <p className="text-fd-muted-foreground m-0 max-w-full shrink-0 basis-full font-mono text-sm wrap-anywhere sm:basis-auto">
-            {courseCode}
+            {code}
           </p>
         )}
       </div>

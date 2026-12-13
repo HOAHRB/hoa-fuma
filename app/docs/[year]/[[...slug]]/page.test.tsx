@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/base-path', () => ({ siteHref: (path: string) => path }));
+vi.mock('@/lib/docs-home', () => ({
+  getYearMajorMap: () => ({ '2025': [{ id: '01041', name: '自动化' }] }),
+}));
 vi.mock('@/lib/source/docs', () => ({
   source: {
     getPage: () => ({
@@ -62,6 +65,29 @@ beforeEach(() => {
   mocks.navigation.mockReset().mockReturnValue(undefined);
   mocks.variants.mockReset().mockReturnValue([]);
   mocks.relations.mockReset().mockReturnValue([]);
+});
+
+it.each([
+  [[], '2025 级培养方案', '/'],
+  [['01041'], '自动化', '/docs/2025'],
+  [['01041', 'fresh-autumn'], 'Original course', '/docs/2025/01041'],
+  [
+    ['01041', 'fresh-autumn', 'CODE'],
+    'Original course',
+    '/docs/2025/01041/fresh-autumn',
+  ],
+] as const)('links %j to its parent', async (slug, title, href) => {
+  mocks.course = slug.length === 3 ? {} : undefined;
+  const { default: Page } = await import('./page');
+  const page = await Page({
+    params: Promise.resolve({ year: '2025', slug: [...slug] }),
+  });
+  expect(page.props.breadcrumb.component.props.children[0].props.href).toBe(
+    href
+  );
+  const heading = page.props.children[0].props.children;
+  expect(heading[0].props.children).toBe(title);
+  if (slug.length === 1) expect(heading[1].props.children).toBe('01041');
 });
 
 it('renders resource relationships after the body and before course offerings', async () => {
