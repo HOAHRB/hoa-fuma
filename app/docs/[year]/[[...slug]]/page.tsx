@@ -28,6 +28,7 @@ import {
 import { CourseNavigation } from '@/components/course-navigation';
 import { MajorCourseList } from '@/components/major-course-list';
 import { getMajorCourses } from '@/lib/major-courses-data';
+import { termOrder } from '@/lib/major-courses';
 import { getCourseRelations } from '@/lib/course-relations-data';
 import { CourseRelations } from '@/components/course-relations';
 import { traceStep, traceAsyncStep } from '@/lib/request-trace';
@@ -55,7 +56,19 @@ export default async function Page(props: {
       ? (getYearMajorMap()[year]?.find((entry) => entry.id === major)?.name ??
         major)
       : undefined;
-  const majorPage = curriculum && segments.length === 2;
+  const directory = curriculum && [2, 3].includes(segments.length);
+  const allCourses = traceStep('docs.majorCourses', () =>
+    directory ? getMajorCourses([year, major]) : []
+  );
+  const majorCourses = term
+    ? allCourses.filter((item) => item.term === term)
+    : allCourses;
+  const majorPage = directory && (!term || majorCourses.length > 0);
+  const terms = [
+    ...new Map(allCourses.map((item) => [item.term, item.termLabel])),
+  ]
+    .sort(([left], [right]) => termOrder(left) - termOrder(right))
+    .filter(([id]) => source.getPage([year, major, id]));
   const title =
     curriculum && !major
       ? `${year} 级培养方案`
@@ -64,14 +77,17 @@ export default async function Page(props: {
         : page.data.title;
   const code = majorPage && majorName !== major ? major : courseCode;
   const parent = !major ? '/' : `/docs/${segments.slice(0, -1).join('/')}`;
-  const parentLabel = !major ? '首页' : !term ? `${year} 级` : '上级目录';
+  const parentLabel = !major
+    ? '首页'
+    : !term
+      ? `${year} 级`
+      : majorPage
+        ? '全部学期'
+        : '上级目录';
   const navigation = traceStep('docs.navigation', () =>
     getCourseNavigation(segments)
   );
   const variants = course ? getCourseVariants(segments, course.repoId) : [];
-  const majorCourses = traceStep('docs.majorCourses', () =>
-    getMajorCourses(segments)
-  );
   // Older generated pages use the repository ID as their route segment.
   const repoName = course
     ? (course.repoId ?? params.slug?.at(-1) ?? null)
@@ -109,7 +125,7 @@ export default async function Page(props: {
                   </Link>
                   {term && (
                     <span className="min-w-0 text-right wrap-anywhere">
-                      {year} 级 · {majorName}
+                      {year} 级{!majorPage && ` · ${majorName}`}
                     </span>
                   )}
                 </nav>
@@ -159,7 +175,11 @@ export default async function Page(props: {
           <MajorCourseList
             key={segments.join('/')}
             courses={majorCourses}
-            semesterPage={segments.length === 3}
+            scope={{
+              href: `/docs/${year}/${major}`,
+              term,
+              terms,
+            }}
           />
         )}
         {repoName && relations.length > 0 && (

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   navigation: vi.fn(),
   variants: vi.fn(),
   relations: vi.fn(),
+  courses: vi.fn(),
 }));
 
 vi.mock('@/lib/base-path', () => ({ siteHref: (path: string) => path }));
@@ -58,13 +59,39 @@ vi.mock('@/components/course-relations', () => ({
 vi.mock('@/components/major-course-list', () => ({
   MajorCourseList: () => null,
 }));
-vi.mock('@/lib/major-courses-data', () => ({ getMajorCourses: () => [] }));
+vi.mock('@/lib/major-courses-data', () => ({ getMajorCourses: mocks.courses }));
 
 beforeEach(() => {
   mocks.latestCommit.mockReset().mockResolvedValue(null);
   mocks.navigation.mockReset().mockReturnValue(undefined);
   mocks.variants.mockReset().mockReturnValue([]);
   mocks.relations.mockReset().mockReturnValue([]);
+  mocks.courses.mockReset().mockReturnValue([]);
+});
+
+it('keeps the major heading and sibling routes but sends only the active semester', async () => {
+  const autumn = { term: 'fresh-autumn', termLabel: '大一秋' };
+  const spring = { term: 'fresh-spring', termLabel: '大一春' };
+  mocks.course = undefined;
+  mocks.courses.mockReturnValue([spring, autumn]);
+  const { default: Page } = await import('./page');
+  const page = await Page({
+    params: Promise.resolve({ year: '2025', slug: ['01041', autumn.term] }),
+  });
+  const [heading, , body] = page.props.children;
+  expect(heading.props.children[0].props.children).toBe('自动化');
+  expect(heading.props.children[1].props.children).toBe('01041');
+  expect(body.props.children[2].props).toMatchObject({
+    courses: [autumn],
+    scope: {
+      href: '/docs/2025/01041',
+      term: autumn.term,
+      terms: [
+        [autumn.term, autumn.termLabel],
+        [spring.term, spring.termLabel],
+      ],
+    },
+  });
 });
 
 it.each([

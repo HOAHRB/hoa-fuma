@@ -52,7 +52,7 @@ describe('major course list interaction', () => {
   });
   const select = async (label: string, value: string) => {
     if (
-      ['课程类别', '开课学院', '开课学期'].includes(label) &&
+      ['课程类别', '开课学院'].includes(label) &&
       !document.querySelector('[role=dialog]')
     ) {
       await act(() =>
@@ -202,16 +202,48 @@ describe('major course list interaction', () => {
       links().find((node) => node.textContent?.includes('实践'))!.textContent
     ).not.toContain('其他');
   });
+  it('links to term routes from the heading without adding a filter', async () => {
+    await act(() =>
+      root.render(
+        <MajorCourseList
+          courses={courses}
+          scope={{
+            href: '/docs/2024/cs',
+            terms: courses.map(({ term, termLabel }) => [term, termLabel]),
+          }}
+        />
+      )
+    );
+    const trigger = host.querySelector('h2 button') as HTMLButtonElement;
+    expect(trigger.textContent).toBe('全部学期');
+    await act(() => trigger.click());
+    expect(
+      document.querySelector('a[aria-current=page]')?.getAttribute('href')
+    ).toBe('/docs/2024/cs');
+    expect(
+      document.querySelector('a[href="/docs/2024/cs/fresh-spring"]')
+        ?.textContent
+    ).toBe('第一学年春季');
+  });
   it('omits redundant term controls and pills on semester pages', async () => {
     await act(() =>
       root.render(
-        <MajorCourseList key="semester" courses={[base]} semesterPage />
+        <MajorCourseList
+          key="semester"
+          courses={[base]}
+          scope={{
+            href: '/docs/2024/cs',
+            term: base.term,
+            terms: [[base.term, base.termLabel]],
+          }}
+        />
       )
     );
     expect(host.textContent).not.toContain('开课学期');
     expect(host.textContent).not.toContain('按学期');
     expect(host.textContent).not.toContain('学期顺序');
-    expect(host.textContent).not.toContain(base.termLabel);
+    expect(host.querySelector('h2')?.textContent).toBe(base.termLabel);
+    expect(links()[0].textContent).not.toContain(base.termLabel);
     expect(links()).toHaveLength(1);
     await select('分类方式', 'nature');
     expect(host.querySelector('h3')?.textContent).toBe('必修1 门次');

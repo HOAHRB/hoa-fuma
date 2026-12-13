@@ -12,11 +12,10 @@ import {
 } from 'fumadocs-ui/components/ui/popover';
 import { Dialog } from '@base-ui/react/dialog';
 import { BottomDrawerContent } from '@/components/ui/bottom-drawer';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import {
   groupMajorCourses,
   selectMajorCourses,
-  termOrder,
   type CourseGroup,
   type CourseSort,
   type MajorCourse,
@@ -100,17 +99,56 @@ function MoreFilters({
   );
 }
 
+type CourseScope = {
+  href: string;
+  term?: string;
+  terms: [string, string][];
+};
+
+function SemesterNavigation({ href, term = '', terms }: CourseScope) {
+  const options = [['', '全部学期'], ...terms];
+  const current = options.find(([id]) => id === term)?.[1] ?? term;
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="hover:bg-fd-accent inline-flex min-h-10 max-w-full items-center gap-1 rounded-lg px-1 text-xl font-semibold"
+        aria-label={`切换学期，当前${current}`}
+      >
+        {current}
+        <ChevronDown aria-hidden className="size-4 shrink-0" />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label="切换学期"
+        className="max-h-[60dvh] w-52 overflow-y-auto p-1"
+      >
+        {options.map(([id, label]) => (
+          <Link
+            key={id}
+            href={id ? `${href}/${id}` : href}
+            prefetch={false}
+            aria-current={id === term ? 'page' : undefined}
+            className="hover:bg-fd-accent aria-[current=page]:text-fd-primary flex min-h-10 items-center rounded-md px-3 text-sm aria-[current=page]:font-semibold"
+          >
+            {label}
+          </Link>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function MajorCourseList({
   courses,
-  semesterPage = false,
+  scope,
 }: {
   courses: MajorCourse[];
-  semesterPage?: boolean;
+  scope?: CourseScope;
 }) {
+  const semesterPage = Boolean(scope?.term);
   const [query, setQuery] = useState('');
   const [nature, setNature] = useState('');
   const [assessment, setAssessment] = useState('');
-  const [term, setTerm] = useState('');
   const [courseCategory, setCourseCategory] = useState('');
   const [offeringCollege, setOfferingCollege] = useState('');
   const [group, setGroup] = useState<CourseGroup>(
@@ -124,7 +162,7 @@ export function MajorCourseList({
     query,
     nature,
     assessment,
-    term,
+    term: '',
     sort,
     courseCategory,
     offeringCollege,
@@ -134,9 +172,6 @@ export function MajorCourseList({
     [...new Set(courses.map((course) => course[key]))].sort((a, b) =>
       a.localeCompare(b, 'zh-CN')
     );
-  const terms = [...new Set(courses.map((course) => course.term))].sort(
-    (a, b) => termOrder(a) - termOrder(b) || a.localeCompare(b)
-  );
   const categories = [
     ...new Set(
       courses
@@ -152,13 +187,12 @@ export function MajorCourseList({
     ),
   ].sort((a, b) => a.localeCompare(b, 'zh-CN'));
   const active =
-    query || nature || assessment || term || courseCategory || offeringCollege;
+    query || nature || assessment || courseCategory || offeringCollege;
 
-  const advancedCount = [courseCategory, offeringCollege, term].filter(
+  const advancedCount = [courseCategory, offeringCollege].filter(
     Boolean
   ).length;
-  const hasAdvanced =
-    categories.length > 0 || colleges.length > 0 || !semesterPage;
+  const hasAdvanced = categories.length > 0 || colleges.length > 0;
   const advancedFields = (
     <div className="grid min-w-0 gap-4 [&_select]:w-full">
       {' '}
@@ -201,26 +235,6 @@ export function MajorCourseList({
           </select>
         </label>
       )}
-      {!semesterPage && (
-        <label className="flex min-w-0 flex-col gap-1 text-xs">
-          开课学期
-          <select
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-            className={cn(
-              control,
-              term && 'border-fd-primary/30 bg-fd-primary/10 text-fd-primary'
-            )}
-          >
-            <option value="">全部学期</option>
-            {terms.map((value) => (
-              <option key={value} value={value}>
-                {termTitles.get(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
     </div>
   );
   const activeFilters = [
@@ -237,11 +251,6 @@ export function MajorCourseList({
       value: offeringCollege,
       clear: () => setOfferingCollege(''),
     },
-    {
-      label: '学期',
-      value: term ? (termTitles.get(term) ?? term) : '',
-      clear: () => setTerm(''),
-    },
   ].filter(({ value }) => Boolean(value));
 
   return (
@@ -251,7 +260,13 @@ export function MajorCourseList({
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-xl font-semibold">课程列表</h2>
+          <h2 className="max-w-full text-xl font-semibold">
+            {scope?.terms.length ? (
+              <SemesterNavigation {...scope} />
+            ) : (
+              '课程列表'
+            )}
+          </h2>
           <p role="status" className="text-fd-muted-foreground text-sm">
             显示 {filtered.length} / {courses.length} 门次
           </p>
@@ -361,7 +376,6 @@ export function MajorCourseList({
                 setQuery('');
                 setNature('');
                 setAssessment('');
-                setTerm('');
                 setCourseCategory('');
                 setOfferingCollege('');
               }}
