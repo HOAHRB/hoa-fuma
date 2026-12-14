@@ -94,7 +94,7 @@ it('preselects the requested semester while providing the complete curriculum', 
     params: Promise.resolve({ year: '2025', slug: ['01041', autumn.term] }),
   });
   const [heading, , body] = page.props.children;
-  const parent = page.props.breadcrumb.component.props.children[0];
+  const parent = page.props.breadcrumb.component.props.children;
   expect(parent.props.href).toBe('/docs/2025');
   expect(parent.props.children.at(-1)).toBe('2025 级');
   expect(heading.props.children[0].props.children).toBe('自动化');
@@ -113,27 +113,36 @@ it('preselects the requested semester while providing the complete curriculum', 
 });
 
 it.each([
-  [[], '2025 级培养方案', '/'],
-  [['01041'], '自动化', '/docs/2025'],
-  [['01041', 'fresh-autumn'], 'Original course', '/docs/2025/01041'],
+  [[], '2025 级培养方案', '/', '首页'],
+  [['01041'], '自动化', '/docs/2025', '2025 级'],
+  [
+    ['01041', 'fresh-autumn'],
+    'Original course',
+    '/docs/2025/01041',
+    '2025 级 · 自动化培养方案',
+  ],
   [
     ['01041', 'fresh-autumn', 'CODE'],
     'Original course',
-    '/docs/2025/01041/fresh-autumn',
+    '/docs/2025/01041',
+    '2025 级 · 自动化培养方案',
   ],
-] as const)('links %j to its parent', async (slug, title, href) => {
-  mocks.course = slug.length === 3 ? {} : undefined;
-  const { default: Page } = await import('./page');
-  const page = await Page({
-    params: Promise.resolve({ year: '2025', slug: [...slug] }),
-  });
-  expect(page.props.breadcrumb.component.props.children[0].props.href).toBe(
-    href
-  );
-  const heading = page.props.children[0].props.children;
-  expect(heading[0].props.children).toBe(title);
-  if (slug.length === 1) expect(heading[1].props.children).toBe('01041');
-});
+] as const)(
+  'links %j to its named destination',
+  async (slug, title, href, label) => {
+    mocks.course = slug.length === 3 ? {} : undefined;
+    const { default: Page } = await import('./page');
+    const page = await Page({
+      params: Promise.resolve({ year: '2025', slug: [...slug] }),
+    });
+    const parent = page.props.breadcrumb.component.props.children;
+    expect(parent.props.href).toBe(href);
+    expect(parent.props.children.at(-1)).toBe(label);
+    const heading = page.props.children[0].props.children;
+    expect(heading[0].props.children).toBe(title);
+    if (slug.length === 1) expect(heading[1].props.children).toBe('01041');
+  }
+);
 
 it('renders resource relationships after the body and before course offerings', async () => {
   mocks.course = { repoId: 'SharedResource' };

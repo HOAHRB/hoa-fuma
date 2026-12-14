@@ -65,11 +65,13 @@ export default async function Page(props: {
         : page.data.title;
   const code = majorPage && majorName !== major ? major : courseCode;
   const parent = !major
-    ? '/'
+    ? { href: '/', label: '首页' }
     : majorPage
-      ? `/docs/${year}`
-      : `/docs/${segments.slice(0, -1).join('/')}`;
-  const parentLabel = !major ? '首页' : majorPage ? `${year} 级` : '上级目录';
+      ? { href: `/docs/${year}`, label: `${year} 级` }
+      : {
+          href: `/docs/${year}/${major}`,
+          label: `${year} 级 · ${majorName}培养方案`,
+        };
   const navigation = traceStep('docs.navigation', () =>
     getCourseNavigation(segments)
   );
@@ -99,21 +101,16 @@ export default async function Page(props: {
               component: (
                 <nav
                   aria-label="上级导航"
-                  className="text-fd-muted-foreground flex items-baseline justify-between gap-3 text-sm"
+                  className="text-fd-muted-foreground flex min-w-0 text-sm"
                 >
                   <Link
-                    href={parent}
+                    href={parent.href}
                     prefetch={false}
-                    className="hover:text-fd-foreground inline-flex min-h-10 shrink-0 items-center gap-1 hover:underline"
+                    className="hover:text-fd-foreground inline-flex min-h-10 min-w-0 items-center gap-1 wrap-anywhere hover:underline"
                   >
                     <ArrowLeft aria-hidden className="size-4" />
-                    {parentLabel}
+                    {parent.label}
                   </Link>
-                  {term && !majorPage && (
-                    <span className="min-w-0 text-right wrap-anywhere">
-                      {year} 级 · {majorName}
-                    </span>
-                  )}
                 </nav>
               ),
             }
