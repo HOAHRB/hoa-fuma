@@ -88,10 +88,10 @@ export function HeroButtons({ yearMajorMap }: HeroButtonsProps) {
         {selecting ? (
           <>
             <div className="text-muted-foreground flex items-center gap-1 text-sm leading-5">
-              <p id="program-selection-hint">请选择你的培养方案</p>
+              <p id="program-selection-hint">请选择入学年份和专业</p>
               <Tooltip.Root open={hintOpen} onOpenChange={setHintOpen}>
                 <Tooltip.Trigger
-                  aria-label="培养方案切换提示"
+                  aria-label="年级与专业切换提示"
                   aria-describedby="program-selection-tooltip"
                   delay={0}
                   closeOnClick={false}
@@ -107,7 +107,7 @@ export function HeroButtons({ yearMajorMap }: HeroButtonsProps) {
                       role="tooltip"
                       className="bg-popover text-popover-foreground max-w-64 rounded-lg border px-3 py-2 text-xs leading-5 shadow-md"
                     >
-                      进入文档后，可通过侧边栏随时切换培养方案
+                      进入文档后，可通过侧边栏随时切换年级和专业
                     </Tooltip.Popup>
                   </Tooltip.Positioner>
                 </Tooltip.Portal>
@@ -115,7 +115,7 @@ export function HeroButtons({ yearMajorMap }: HeroButtonsProps) {
             </div>
             <div
               role="group"
-              aria-label="选择培养方案"
+              aria-label="选择入学年份和专业"
               aria-describedby="program-selection-hint"
               className="bg-background/80 inline-flex max-w-full items-center gap-1 rounded-xl border p-1 shadow-xs"
             >

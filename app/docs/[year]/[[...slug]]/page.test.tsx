@@ -80,7 +80,7 @@ it('keeps the same tab title for the overview and directly loaded semesters', as
     const metadata = await generateMetadata({
       params: Promise.resolve({ year: '2025', slug }),
     });
-    expect(metadata.title).toBe('2025 级自动化 · 培养方案 | HOAHRB');
+    expect(metadata.title).toBe('2025 级 · 自动化 | HOAHRB');
   }
 });
 
@@ -113,19 +113,14 @@ it('preselects the requested semester while providing the complete curriculum', 
 });
 
 it.each([
-  [[], '2025 级培养方案', '/', '首页'],
+  [[], '2025 级', '/', '首页'],
   [['01041'], '自动化', '/docs/2025', '2025 级'],
-  [
-    ['01041', 'fresh-autumn'],
-    'Original course',
-    '/docs/2025/01041',
-    '2025 级 · 自动化培养方案',
-  ],
+  [['01041', 'fresh-autumn'], 'Original course', '/docs/2025/01041', '自动化'],
   [
     ['01041', 'fresh-autumn', 'CODE'],
     'Original course',
     '/docs/2025/01041',
-    '2025 级 · 自动化培养方案',
+    '2025 级 / 自动化',
   ],
 ] as const)(
   'links %j to its named destination',

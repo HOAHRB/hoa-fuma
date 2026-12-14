@@ -59,7 +59,7 @@ export default async function Page(props: {
   const MDX = pageBody.body;
   const title =
     curriculum && !major
-      ? `${year} 级培养方案`
+      ? `${year} 级`
       : majorPage
         ? majorName
         : page.data.title;
@@ -70,7 +70,7 @@ export default async function Page(props: {
       ? { href: `/docs/${year}`, label: `${year} 级` }
       : {
           href: `/docs/${year}/${major}`,
-          label: `${year} 级 · ${majorName}培养方案`,
+          label: course ? `${year} 级 / ${majorName}` : majorName,
         };
   const navigation = traceStep('docs.navigation', () =>
     getCourseNavigation(segments)
@@ -205,8 +205,10 @@ export async function generateMetadata(props: {
   const title = course
     ? `${page.data.title} ${slugs.at(-1)} · 课程资料 | HOAHRB`
     : view
-      ? `${year} 级${curriculumName(year, major)} · 培养方案 | HOAHRB`
-      : page.data.title;
+      ? `${year} 级 · ${curriculumName(year, major)} | HOAHRB`
+      : isYear(year) && !major
+        ? `${year} 级 | HOAHRB`
+        : page.data.title;
   const description =
     page.data.description ||
     (course ? `查看 ${page.data.title}的课程资料与课程信息。` : undefined);

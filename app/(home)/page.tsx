@@ -55,7 +55,7 @@ function HeroContent() {
       </h2>
 
       <p className="text-muted-foreground mx-auto max-w-md text-lg before:mr-1 before:content-['//'] lg:mx-0">
-        为你的 HIT 求学路提供全面的<s>课程资料</s>培养方案
+        按入学年份、专业和学期查找 HIT 课程资料
       </p>
 
       <HeroButtons yearMajorMap={yearMajorMap} />
