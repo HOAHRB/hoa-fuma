@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { withBasePath } from '@/lib/base-path';
 import Link from '@/components/navigation-link';
 import { cn } from '@/lib/utils';
 import { CoursePill as Pill } from './course-pill';
@@ -134,13 +133,7 @@ function SemesterNavigation({ href, term = '', terms }: CourseScope) {
             key={id}
             href={url}
             prefetch={false}
-            onNavigate={(event) => {
-              event.preventDefault();
-              setOpen(false);
-              if (id !== term) {
-                window.history.pushState(null, '', withBasePath(url));
-              }
-            }}
+            onNavigate={() => setOpen(false)}
             aria-current={id === term ? 'page' : undefined}
             className="hover:bg-fd-accent aria-[current=page]:text-fd-primary flex min-h-10 items-center rounded-md px-3 text-sm aria-[current=page]:font-semibold"
           >

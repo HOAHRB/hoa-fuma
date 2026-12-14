@@ -1,7 +1,6 @@
 import { siteHref } from '@/lib/base-path';
 import { ArrowLeft } from 'lucide-react';
 import Link from '@/components/navigation-link';
-import { getYearMajorMap } from '@/lib/docs-home';
 import { isYear } from '@/lib/utils';
 import { source } from '@/lib/source/docs';
 import {
@@ -27,8 +26,7 @@ import {
 } from '@/lib/course-navigation/data';
 import { CourseNavigation } from '@/components/course-navigation';
 import { MajorCourseList } from '@/components/major-course-list';
-import { getMajorCourses } from '@/lib/major-courses-data';
-import { termOrder } from '@/lib/major-courses';
+import { curriculumName, getCurriculumView } from '@/lib/curriculum-view';
 import { getCourseRelations } from '@/lib/course-relations-data';
 import { CourseRelations } from '@/components/course-relations';
 import { traceStep, traceAsyncStep } from '@/lib/request-trace';
@@ -42,31 +40,23 @@ export default async function Page(props: {
   const page = traceStep('docs.source.getPage', () => source.getPage(segments));
   if (!page) notFound();
 
-  const pageBody = await traceAsyncStep('docs.mdx.load', () =>
-    page.data.load()
-  );
-  const MDX = pageBody.body;
-
   const course = traceStep('docs.course', () => getDocsCourse(segments));
   const courseCode = course ? segments.at(-1) : undefined;
   const [year, major, term] = segments;
   const curriculum = isYear(year);
   const majorName =
-    curriculum && major
-      ? (getYearMajorMap()[year]?.find((entry) => entry.id === major)?.name ??
-        major)
-      : undefined;
+    curriculum && major ? curriculumName(year, major) : undefined;
   const directory = curriculum && [2, 3].includes(segments.length);
-  const allCourses = traceStep('docs.majorCourses', () =>
-    directory ? getMajorCourses([year, major]) : []
+  const view = traceStep('docs.majorCourses', () =>
+    directory ? getCurriculumView(year, major, term) : undefined
   );
-  const majorPage =
-    directory && (!term || allCourses.some((item) => item.term === term));
-  const terms = [
-    ...new Map(allCourses.map((item) => [item.term, item.termLabel])),
-  ]
-    .sort(([left], [right]) => termOrder(left) - termOrder(right))
-    .filter(([id]) => source.getPage([year, major, id]));
+  const majorPage = directory && (!term || Boolean(view));
+  const overview = view && term ? source.getPage([year, major]) : page;
+  const contentPage = overview ?? page;
+  const pageBody = await traceAsyncStep('docs.mdx.load', () =>
+    contentPage.data.load()
+  );
+  const MDX = pageBody.body;
   const title =
     curriculum && !major
       ? `${year} 级培养方案`
@@ -102,7 +92,7 @@ export default async function Page(props: {
   return (
     <DocsPage
       toc={pageBody.toc}
-      full={page.data.full}
+      full={contentPage.data.full}
       breadcrumb={
         curriculum
           ? {
@@ -140,12 +130,12 @@ export default async function Page(props: {
           </p>
         )}
       </div>
-      {(latestCommit || hasVisibleText(page.data.description)) && (
+      {(latestCommit || hasVisibleText(contentPage.data.description)) && (
         <DocsDescription className="mb-0 text-base">
           {latestCommit ? (
             <LatestCommit commit={latestCommit} />
           ) : (
-            page.data.description
+            contentPage.data.description
           )}
         </DocsDescription>
       )}
@@ -155,27 +145,24 @@ export default async function Page(props: {
             <PageActions githubUrl={githubUrl} />
           </div>
         )}
-        {(segments.length !== 3 || !majorPage) && (
+        {overview && (
           <MDX
             components={getMDXComponents(
               {
-                a: createRelativeLink(source, page, NoPrefetchLink),
+                a: createRelativeLink(source, contentPage, NoPrefetchLink),
               },
               {
                 course,
+                semesterPaths: view?.semesterPaths,
               }
             )}
           />
         )}
-        {majorPage && allCourses.length > 0 && (
+        {view && (
           <MajorCourseList
             key={`${year}/${major}`}
-            courses={allCourses}
-            scope={{
-              href: `/docs/${year}/${major}`,
-              term,
-              terms,
-            }}
+            courses={view.courses}
+            scope={view.scope}
           />
         )}
         {repoName && relations.length > 0 && (
@@ -213,9 +200,16 @@ export async function generateMetadata(props: {
   if (!page) notFound();
   const seo = traceStep('docs.metadata.seo', () => getDocsSeoPath(slugs));
   const course = seo.indexable ? getDocsCourse(slugs) : undefined;
+  const [year, major, term] = slugs;
+  const view =
+    isYear(year) && [2, 3].includes(slugs.length)
+      ? getCurriculumView(year, major, term)
+      : undefined;
   const title = course
     ? `${page.data.title} ${slugs.at(-1)} · 课程资料 | HOAHRB`
-    : page.data.title;
+    : view
+      ? `${year} 级${curriculumName(year, major)} · 培养方案 | HOAHRB`
+      : page.data.title;
   const description =
     page.data.description ||
     (course ? `查看 ${page.data.title}的课程资料与课程信息。` : undefined);

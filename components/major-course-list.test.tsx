@@ -3,6 +3,7 @@ import { act, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MajorCourseList } from './major-course-list';
+import { LocalNavigation } from './navigation-link';
 import type { MajorCourse } from '@/lib/major-courses';
 
 vi.mock('next/navigation', () => ({
@@ -260,7 +261,16 @@ describe('major course list interaction', () => {
     window.history.replaceState(null, '', scope.href);
     const render = () =>
       act(() =>
-        root.render(<MajorCourseList courses={courses} scope={scope} />)
+        root.render(
+          <LocalNavigation
+            paths={[
+              scope.href,
+              ...scope.terms.map(([id]) => `${scope.href}/${id}`),
+            ]}
+          >
+            <MajorCourseList courses={courses} scope={scope} />
+          </LocalNavigation>
+        )
       );
     await render();
     await select('课程性质', '选修');

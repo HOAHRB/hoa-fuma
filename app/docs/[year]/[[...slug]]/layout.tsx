@@ -8,6 +8,8 @@ import { notFound } from 'next/navigation';
 import { ReactNode } from 'react';
 import { isYear } from '@/lib/utils';
 import { traceStep } from '@/lib/request-trace';
+import { LocalNavigation } from '@/components/navigation-link';
+import { getCurriculumView } from '@/lib/curriculum-view';
 
 export default async function Layout(props: {
   children: ReactNode;
@@ -38,7 +40,11 @@ export default async function Layout(props: {
     return notFound();
   }
 
-  return (
+  const view =
+    slug?.length && slug.length <= 2
+      ? getCurriculumView(year, slug[0], slug[1])
+      : undefined;
+  const layout = (
     <DocsLayout
       tree={treeAsRoot}
       {...baseOptions()}
@@ -59,5 +65,12 @@ export default async function Layout(props: {
       <DocsPathMemory />
       {props.children}
     </DocsLayout>
+  );
+  return view ? (
+    <LocalNavigation paths={[view.scope.href, ...view.semesterPaths]}>
+      {layout}
+    </LocalNavigation>
+  ) : (
+    layout
   );
 }

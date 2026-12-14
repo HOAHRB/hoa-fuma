@@ -42,7 +42,9 @@ vi.mock('@/lib/course-frontmatter', () => ({
   getDocsCourse: () => mocks.course,
 }));
 vi.mock('@/lib/visible-text', () => ({ hasVisibleText: () => false }));
-vi.mock('@/lib/docs-seo', () => ({ getDocsSeoPath: vi.fn() }));
+vi.mock('@/lib/docs-seo', () => ({
+  getDocsSeoPath: () => ({ indexable: false }),
+}));
 vi.mock('@/lib/course-navigation/data', () => ({
   getCourseNavigation: mocks.navigation,
   getCourseVariants: mocks.variants,
@@ -67,6 +69,19 @@ beforeEach(() => {
   mocks.variants.mockReset().mockReturnValue([]);
   mocks.relations.mockReset().mockReturnValue([]);
   mocks.courses.mockReset().mockReturnValue([]);
+});
+
+it('keeps the same tab title for the overview and directly loaded semesters', async () => {
+  mocks.courses.mockReturnValue([
+    { term: 'fresh-autumn', termLabel: '大一秋' },
+  ]);
+  const { generateMetadata } = await import('./page');
+  for (const slug of [['01041'], ['01041', 'fresh-autumn']]) {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ year: '2025', slug }),
+    });
+    expect(metadata.title).toBe('2025 级自动化 · 培养方案 | HOAHRB');
+  }
 });
 
 it('preselects the requested semester while providing the complete curriculum', async () => {

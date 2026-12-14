@@ -1,8 +1,27 @@
 'use client';
 
 import NextLink from 'next/link';
-import { useContext, useRef, type ComponentProps } from 'react';
+import {
+  createContext,
+  useContext,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import { withBasePath } from '@/lib/base-path';
 import { NavigationContext } from './navigation-context';
+
+const LocalPaths = createContext<string[]>([]);
+
+export function LocalNavigation({
+  paths,
+  children,
+}: {
+  paths: string[];
+  children: ReactNode;
+}) {
+  return <LocalPaths value={paths.map(withBasePath)}>{children}</LocalPaths>;
+}
 
 export default function Link({
   href = '#',
@@ -15,6 +34,7 @@ export default function Link({
   href?: ComponentProps<typeof NextLink>['href'];
 }) {
   const navigation = useContext(NavigationContext);
+  const localPaths = useContext(LocalPaths);
   const destination = useRef('');
 
   return (
@@ -35,9 +55,27 @@ export default function Link({
             event.preventDefault();
           },
         });
-        if (cancelled || !navigation) return;
+        if (cancelled) return;
 
         const url = new URL(destination.current);
+        if (
+          url.origin === window.location.origin &&
+          !url.search &&
+          !url.hash &&
+          localPaths.includes(window.location.pathname) &&
+          localPaths.includes(url.pathname)
+        ) {
+          event.preventDefault();
+          if (url.href !== window.location.href) {
+            window.history[replace ? 'replaceState' : 'pushState'](
+              null,
+              '',
+              url.pathname
+            );
+          }
+          return;
+        }
+        if (!navigation) return;
         // Hash-only and current-page links retain Next's native scroll behavior.
         if (
           url.pathname === window.location.pathname &&

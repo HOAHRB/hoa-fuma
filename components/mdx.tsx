@@ -33,6 +33,7 @@ import {
 
 type MdxContext = {
   course?: CourseInfoData;
+  semesterPaths?: string[];
 };
 
 type CardProps = ComponentProps<typeof FumadocsCard> & {
@@ -90,7 +91,10 @@ function Cards(props: ComponentProps<typeof FumadocsCards>) {
   return (
     <FumadocsCards
       {...props}
-      className={cn('[&>*:only-child]:col-span-full', props.className)}
+      className={cn(
+        'empty:hidden [&>*:only-child]:col-span-full',
+        props.className
+      )}
     />
   );
 }
@@ -129,7 +133,11 @@ export function getMDXComponents(
     Step,
     Steps,
     SiteIcon,
-    Card: NoPrefetchCard,
+    Card: (props: CardProps) =>
+      typeof props.href === 'string' &&
+      context?.semesterPaths?.includes(props.href) ? null : (
+        <NoPrefetchCard {...props} />
+      ),
     CourseInfo: (props: ComponentProps<typeof CourseInfo>) => (
       <CourseInfo {...props} data={props.data ?? context?.course} />
     ),
