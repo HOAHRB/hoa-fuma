@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { withBasePath } from '@/lib/base-path';
 import Link from '@/components/navigation-link';
 import { cn } from '@/lib/utils';
 import { CoursePill as Pill } from './course-pill';
@@ -106,10 +108,15 @@ type CourseScope = {
 };
 
 function SemesterNavigation({ href, term = '', terms }: CourseScope) {
-  const options = [['', '全部学期'], ...terms];
-  const current = options.find(([id]) => id === term)?.[1] ?? term;
+  const [open, setOpen] = useState(false);
+  const options = [['', '全部学期'], ...terms].map(([id, label]) => ({
+    id,
+    label,
+    url: id ? `${href}/${id}` : href,
+  }));
+  const current = options.find(({ id }) => id === term)?.label ?? term;
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className="hover:bg-fd-accent inline-flex min-h-10 max-w-full items-center gap-1 rounded-lg px-1 text-xl font-semibold"
         aria-label={`切换学期，当前${current}`}
@@ -122,11 +129,18 @@ function SemesterNavigation({ href, term = '', terms }: CourseScope) {
         aria-label="切换学期"
         className="max-h-[60dvh] w-52 overflow-y-auto p-1"
       >
-        {options.map(([id, label]) => (
+        {options.map(({ id, label, url }) => (
           <Link
             key={id}
-            href={id ? `${href}/${id}` : href}
+            href={url}
             prefetch={false}
+            onNavigate={(event) => {
+              event.preventDefault();
+              setOpen(false);
+              if (id !== term) {
+                window.history.pushState(null, '', withBasePath(url));
+              }
+            }}
             aria-current={id === term ? 'page' : undefined}
             className="hover:bg-fd-accent aria-[current=page]:text-fd-primary flex min-h-10 items-center rounded-md px-3 text-sm aria-[current=page]:font-semibold"
           >
@@ -145,16 +159,25 @@ export function MajorCourseList({
   courses: MajorCourse[];
   scope?: CourseScope;
 }) {
-  const semesterPage = Boolean(scope?.term);
+  const pathname = usePathname();
+  const term =
+    scope && pathname === scope.href
+      ? ''
+      : (scope?.terms.find(([id]) => pathname === `${scope.href}/${id}`)?.[0] ??
+        scope?.term ??
+        '');
+  const semesterPage = Boolean(term);
   const [query, setQuery] = useState('');
   const [nature, setNature] = useState('');
   const [assessment, setAssessment] = useState('');
   const [courseCategory, setCourseCategory] = useState('');
   const [offeringCollege, setOfferingCollege] = useState('');
-  const [group, setGroup] = useState<CourseGroup>(
-    semesterPage ? 'none' : 'term'
-  );
-  const [sort, setSort] = useState<CourseSort>(semesterPage ? 'name' : 'term');
+  const [preferredGroup, setGroup] = useState<CourseGroup>('term');
+  const [preferredSort, setSort] = useState<CourseSort>('term');
+  const group =
+    semesterPage && preferredGroup === 'term' ? 'none' : preferredGroup;
+  const sort =
+    semesterPage && preferredSort === 'term' ? 'name' : preferredSort;
   const termTitles = new Map(
     courses.map((course) => [course.term, course.termLabel])
   );
@@ -162,7 +185,7 @@ export function MajorCourseList({
     query,
     nature,
     assessment,
-    term: '',
+    term,
     sort,
     courseCategory,
     offeringCollege,
@@ -262,13 +285,17 @@ export function MajorCourseList({
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="max-w-full text-xl font-semibold">
             {scope?.terms.length ? (
-              <SemesterNavigation {...scope} />
+              <SemesterNavigation {...scope} term={term} />
             ) : (
               '课程列表'
             )}
           </h2>
           <p role="status" className="text-fd-muted-foreground text-sm">
-            显示 {filtered.length} / {courses.length} 门次
+            显示 {filtered.length} /{' '}
+            {term
+              ? courses.filter((course) => course.term === term).length
+              : courses.length}{' '}
+            门次
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 lg:w-72">

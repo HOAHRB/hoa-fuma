@@ -69,7 +69,7 @@ beforeEach(() => {
   mocks.courses.mockReset().mockReturnValue([]);
 });
 
-it('keeps the major heading and sibling routes but sends only the active semester', async () => {
+it('preselects the requested semester while providing the complete curriculum', async () => {
   const autumn = { term: 'fresh-autumn', termLabel: '大一秋' };
   const spring = { term: 'fresh-spring', termLabel: '大一春' };
   mocks.course = undefined;
@@ -79,10 +79,13 @@ it('keeps the major heading and sibling routes but sends only the active semeste
     params: Promise.resolve({ year: '2025', slug: ['01041', autumn.term] }),
   });
   const [heading, , body] = page.props.children;
+  const parent = page.props.breadcrumb.component.props.children[0];
+  expect(parent.props.href).toBe('/docs/2025');
+  expect(parent.props.children.at(-1)).toBe('2025 级');
   expect(heading.props.children[0].props.children).toBe('自动化');
   expect(heading.props.children[1].props.children).toBe('01041');
   expect(body.props.children[2].props).toMatchObject({
-    courses: [autumn],
+    courses: [spring, autumn],
     scope: {
       href: '/docs/2025/01041',
       term: autumn.term,

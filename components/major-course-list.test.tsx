@@ -1,9 +1,32 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MajorCourseList } from './major-course-list';
 import type { MajorCourse } from '@/lib/major-courses';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => window.location.pathname,
+}));
+
+vi.mock('next/link', () => ({
+  default: ({
+    href,
+    onNavigate,
+    onClick,
+    prefetch: _prefetch,
+    ...props
+  }: ComponentProps<typeof import('next/link').default>) => (
+    <a
+      {...props}
+      href={String(href)}
+      onClick={(event) => {
+        onClick?.(event);
+        onNavigate?.({ preventDefault: () => event.preventDefault() });
+      }}
+    />
+  ),
+}));
 
 const base: MajorCourse = {
   href: '/docs/2024/cs/fresh-autumn/A',
@@ -49,6 +72,7 @@ describe('major course list interaction', () => {
   afterEach(async () => {
     await act(() => root.unmount());
     host.remove();
+    window.history.replaceState(null, '', '/');
   });
   const select = async (label: string, value: string) => {
     if (
@@ -225,12 +249,50 @@ describe('major course list interaction', () => {
         ?.textContent
     ).toBe('第一学年春季');
   });
+  it('switches semesters locally and keeps filters when revisiting the overview', async () => {
+    const scope = {
+      href: '/docs/2024/cs',
+      terms: courses.map(({ term, termLabel }): [string, string] => [
+        term,
+        termLabel,
+      ]),
+    };
+    window.history.replaceState(null, '', scope.href);
+    const render = () =>
+      act(() =>
+        root.render(<MajorCourseList courses={courses} scope={scope} />)
+      );
+    await render();
+    await select('课程性质', '选修');
+    const trigger = host.querySelector('h2 button') as HTMLButtonElement;
+    await act(() => trigger.click());
+    const target = document.querySelector<HTMLAnchorElement>(
+      'a[href="/docs/2024/cs/fresh-autumn"]'
+    )!;
+    await act(() => {
+      expect(
+        target.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        )
+      ).toBe(false);
+    });
+    expect(location.pathname).toBe('/docs/2024/cs/fresh-autumn');
+    await render();
+    expect(trigger.textContent).toBe(base.termLabel);
+    expect(links()).toHaveLength(0);
+    window.history.replaceState(null, '', scope.href);
+    await render();
+    expect(trigger.textContent).toBe('全部学期');
+    expect(links().map((link) => link.getAttribute('href'))).toEqual([
+      courses[1].href,
+    ]);
+  });
   it('omits redundant term controls and pills on semester pages', async () => {
     await act(() =>
       root.render(
         <MajorCourseList
           key="semester"
-          courses={[base]}
+          courses={courses}
           scope={{
             href: '/docs/2024/cs',
             term: base.term,

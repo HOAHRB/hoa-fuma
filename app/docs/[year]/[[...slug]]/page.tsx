@@ -60,10 +60,8 @@ export default async function Page(props: {
   const allCourses = traceStep('docs.majorCourses', () =>
     directory ? getMajorCourses([year, major]) : []
   );
-  const majorCourses = term
-    ? allCourses.filter((item) => item.term === term)
-    : allCourses;
-  const majorPage = directory && (!term || majorCourses.length > 0);
+  const majorPage =
+    directory && (!term || allCourses.some((item) => item.term === term));
   const terms = [
     ...new Map(allCourses.map((item) => [item.term, item.termLabel])),
   ]
@@ -76,14 +74,12 @@ export default async function Page(props: {
         ? majorName
         : page.data.title;
   const code = majorPage && majorName !== major ? major : courseCode;
-  const parent = !major ? '/' : `/docs/${segments.slice(0, -1).join('/')}`;
-  const parentLabel = !major
-    ? '首页'
-    : !term
-      ? `${year} 级`
-      : majorPage
-        ? '全部学期'
-        : '上级目录';
+  const parent = !major
+    ? '/'
+    : majorPage
+      ? `/docs/${year}`
+      : `/docs/${segments.slice(0, -1).join('/')}`;
+  const parentLabel = !major ? '首页' : majorPage ? `${year} 级` : '上级目录';
   const navigation = traceStep('docs.navigation', () =>
     getCourseNavigation(segments)
   );
@@ -123,9 +119,9 @@ export default async function Page(props: {
                     <ArrowLeft aria-hidden className="size-4" />
                     {parentLabel}
                   </Link>
-                  {term && (
+                  {term && !majorPage && (
                     <span className="min-w-0 text-right wrap-anywhere">
-                      {year} 级{!majorPage && ` · ${majorName}`}
+                      {year} 级 · {majorName}
                     </span>
                   )}
                 </nav>
@@ -159,7 +155,7 @@ export default async function Page(props: {
             <PageActions githubUrl={githubUrl} />
           </div>
         )}
-        {(segments.length !== 3 || majorCourses.length === 0) && (
+        {(segments.length !== 3 || !majorPage) && (
           <MDX
             components={getMDXComponents(
               {
@@ -171,10 +167,10 @@ export default async function Page(props: {
             )}
           />
         )}
-        {majorCourses.length > 0 && (
+        {majorPage && allCourses.length > 0 && (
           <MajorCourseList
-            key={segments.join('/')}
-            courses={majorCourses}
+            key={`${year}/${major}`}
+            courses={allCourses}
             scope={{
               href: `/docs/${year}/${major}`,
               term,
