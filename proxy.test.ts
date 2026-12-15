@@ -2,10 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 vi.mock('@/lib/docs-paths', () => ({
-  getDocsCoursePathEntries: () => [
-    { slugs: ['2024', '01041', 'junior-autumn', '22AS31102'] },
-    { slugs: ['2025', 'economics', 'junior-autumn', '22AS31102'] },
-  ],
+  docsPathExists: (segments: string[]) =>
+    ['2025/economics', '2025/专业/junior-autumn/22AS31102'].includes(
+      segments.join('/')
+    ),
+  getDocsCoursePathEntries: (code: string) =>
+    code === '22AS31102'
+      ? [
+          { slugs: ['2024', '01041', 'junior-autumn', '22AS31102'] },
+          { slugs: ['2025', 'economics', 'junior-autumn', '22AS31102'] },
+        ]
+      : [],
 }));
 
 import { proxy } from './proxy';
@@ -32,9 +39,24 @@ describe('legacy docs proxy', () => {
     }
   );
 
-  it('leaves year routes untouched', () => {
-    const response = proxy(request('/docs/2025/economics'));
+  it.each([
+    '/docs/2025/economics',
+    '/docs/2025/专业/junior-autumn/22AS31102',
+    '/docs/2025/economics/index.md',
+  ])('passes through %s', (path) => {
+    const response = proxy(request(path));
     expect(response.headers.get('x-middleware-next')).toBe('1');
     expect(response.headers.get('location')).toBeNull();
+  });
+
+  it.each([
+    '/docs/unknown',
+    '/docs/2025/missing',
+    '/docs/2025/x/y/z',
+    '/docs/%zz',
+  ])('rewrites %s to one shared 404 under the base path', (path) => {
+    expect(proxy(request(path)).headers.get('x-middleware-rewrite')).toBe(
+      'https://test.hitchhike.work/hoahrb/_docs-not-found'
+    );
   });
 });
