@@ -29,6 +29,7 @@ import { MajorCourseList } from '@/components/major-course-list';
 import { curriculumName, getCurriculumView } from '@/lib/curriculum-view';
 import { getCourseRelations } from '@/lib/course-relations-data';
 import { CourseRelations } from '@/components/course-relations';
+import { CourseLicenseCallout } from '@/components/course-license-callout';
 import { traceStep, traceAsyncStep } from '@/lib/request-trace';
 
 export default async function Page(props: {
@@ -162,6 +163,7 @@ export default async function Page(props: {
             scope={view.scope}
           />
         )}
+        {course && <CourseLicenseCallout />}
         {repoName && relations.length > 0 && (
           <CourseRelations
             key={`relations/${segments.join('/')}`}

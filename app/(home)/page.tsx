@@ -9,6 +9,7 @@ import { ScrollHint } from '@/components/scroll-hint';
 import { LatestPosts } from '@/components/latest-posts';
 import { HeroCards } from '@/components/hero-cards';
 import { HeroButtons } from '@/components/hero-buttons';
+import { CourseLicenseNotice } from '@/components/course-license-callout';
 import { Button } from '@/components/ui/button';
 import { getRecentRepos } from '@/lib/github';
 import { getYearMajorMap } from '@/lib/docs-home';
@@ -136,7 +137,7 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div className="mx-auto max-w-5xl px-6 text-center">
+        <div className="mx-auto max-w-5xl space-y-2 px-6 text-center">
           <p className="text-muted-foreground flex items-center justify-center gap-2 text-xs">
             <Link
               href="/about#技术上游与致谢"
@@ -151,6 +152,13 @@ export default function HomePage() {
             >
               隐私政策
             </Link>
+          </p>
+          <p className="text-muted-foreground text-xs">
+            <Link href="/copyright" className="hover:text-foreground underline">
+              版权声明
+            </Link>
+            {' · '}
+            <CourseLicenseNotice />
           </p>
         </div>
       </footer>
